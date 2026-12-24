@@ -15,12 +15,14 @@ params:
   analytics: 
     google:
       SiteVerificationTag: "G-TVRCPDW96K"
+  skin: synapse
+  heroNet: true
   env: production # to enable google analytics, opengraph, twitter-cards and schema.
   title: Chronicles of Data Engineering
   description: "Read about modern data engineering, distributed systems
   , big data, deep learning and many other stuff related to data."
   keywords: [data engineering, apache spark, big data, data intesnive applications, deep learning]
-  author: Me
+  author: Vesko Vujović
   images: ["general/floppy.jpg"]
   DateFormat: "January 2, 2006"
   defaultTheme: "auto" # dark, light
@@ -53,7 +55,7 @@ params:
     safari_pinned_tab: "/favicons/safari-pinned-tab.svg"
 
   label:
-    text: "Home"
+    text: "Vesko Vujović"
     # icon: /favicons/apple-touch-icon.png
     # iconHeight: 35
 

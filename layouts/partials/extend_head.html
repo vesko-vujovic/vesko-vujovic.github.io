@@ -1,3 +1,32 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+{{- $skin := site.Params.skin | default "synapse" }}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,500..700&display=swap" rel="stylesheet">
+{{- with resources.Get (printf "css/skins/%s.css" $skin) }}
+{{- $css := . | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" crossorigin="anonymous">
+{{- end }}
+
+{{- if eq .Kind "page" }}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const article = document.querySelector('.post-single');
+    if (!article) return;
+    const bar = document.createElement('div');
+    bar.id = 'read-progress';
+    document.body.prepend(bar);
+    const update = () => {
+        const max = article.offsetTop + article.offsetHeight - window.innerHeight;
+        const p = max > 0 ? Math.min(Math.max(window.scrollY / max, 0), 1) : 1;
+        bar.style.transform = `scaleX(${p})`;
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+});
+</script>
+{{- end }}
+
 <style>
 @media screen and (min-width: 769px) {
     /* .post-content is a class which will be present only on single pages 
