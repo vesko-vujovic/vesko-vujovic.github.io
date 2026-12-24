@@ -94,50 +94,75 @@
 
 {{- if (and (eq .Kind "page") (ne .Layout "archives") (ne .Layout "search") (.Param "ShowCodeCopyButtons")) }}
 <script>
-    document.querySelectorAll('pre > code').forEach((codeblock) => {
-        const container = codeblock.parentNode.parentNode;
+(() => {
+    /* code block header: window dots, language badge, copy button */
+    const LANGS = {
+        python: ['Python', 'Py', '#3776ab'], py: ['Python', 'Py', '#3776ab'],
+        sql: ['SQL', 'SQL', '#2f9e8f'],
+        json: ['JSON', '{ }', '#d9a23a'],
+        bash: ['Bash', '$_', '#4f9d4a'], sh: ['Shell', '$_', '#4f9d4a'], shell: ['Shell', '$_', '#4f9d4a'], zsh: ['Shell', '$_', '#4f9d4a'],
+        scala: ['Scala', 'Sc', '#d73a3a'],
+        yaml: ['YAML', 'Y', '#8a6fd1'], yml: ['YAML', 'Y', '#8a6fd1'],
+        javascript: ['JavaScript', 'JS', '#c9a400'], js: ['JavaScript', 'JS', '#c9a400'],
+        typescript: ['TypeScript', 'TS', '#3178c6'], ts: ['TypeScript', 'TS', '#3178c6'],
+        go: ['Go', 'Go', '#00a7d0'], java: ['Java', 'Jv', '#e76f00'], rust: ['Rust', 'Rs', '#b7410e'],
+        dockerfile: ['Dockerfile', 'D', '#2496ed'], toml: ['TOML', 'T', '#9c4221'], text: ['Text', 'Aa', '#8a877d']
+    };
+    const ICON_COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>';
+    const ICON_DONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="cb-check" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-        const copybutton = document.createElement('button');
-        copybutton.classList.add('copy-code');
-        copybutton.innerHTML = '{{- i18n "code_copy" | default "copy" }}';
+    async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } finally { ta.remove(); }
+    }
 
-        function copyingDone() {
-            copybutton.innerHTML = '{{- i18n "code_copied" | default "copied!" }}';
-            setTimeout(() => {
-                copybutton.innerHTML = '{{- i18n "code_copy" | default "copy" }}';
-            }, 2000);
-        }
-
-        copybutton.addEventListener('click', (cb) => {
-            if ('clipboard' in navigator) {
-                navigator.clipboard.writeText(codeblock.textContent);
-                copyingDone();
-                return;
-            }
-
-            const range = document.createRange();
-            range.selectNodeContents(codeblock);
-            const selection = window.getSelection();
-            selection.removeAllRanges();
-            selection.addRange(range);
-            try {
-                document.execCommand('copy');
-                copyingDone();
-            } catch (e) { };
-            selection.removeRange(range);
+    function makeButton(getText) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cb-copy';
+        btn.setAttribute('aria-label', 'Copy code');
+        btn.innerHTML = '<span class="cb-ico cb-ico--copy">' + ICON_COPY + '</span><span class="cb-ico cb-ico--done">' + ICON_DONE + '</span><span class="cb-label">Copy</span>';
+        let t;
+        btn.addEventListener('click', async () => {
+            try { await copyText(getText()); } catch (e) { return; }
+            btn.classList.add('is-copied');
+            btn.querySelector('.cb-label').textContent = 'Copied';
+            clearTimeout(t);
+            t = setTimeout(() => {
+                btn.classList.remove('is-copied');
+                btn.querySelector('.cb-label').textContent = 'Copy';
+            }, 1800);
         });
+        return btn;
+    }
 
-        if (container.classList.contains("highlight")) {
-            container.appendChild(copybutton);
-        } else if (container.parentNode.firstChild == container) {
-            // td containing LineNos
-        } else if (codeblock.parentNode.parentNode.parentNode.parentNode.parentNode.nodeName == "TABLE") {
-            // table containing LineNos and code
-            codeblock.parentNode.parentNode.parentNode.parentNode.parentNode.appendChild(copybutton);
-        } else {
-            // code blocks not having highlight as parent class
-            codeblock.parentNode.appendChild(copybutton);
-        }
+    document.querySelectorAll('.post-content .highlight').forEach((block) => {
+        const codes = block.querySelectorAll('pre > code');
+        const code = block.querySelector('code[data-lang]') || codes[codes.length - 1];
+        if (!code) return;
+        const lang = (code.dataset.lang || '').toLowerCase();
+        const info = LANGS[lang] || [lang ? lang.charAt(0).toUpperCase() + lang.slice(1) : 'Code', '</>', '#8a877d'];
+
+        const head = document.createElement('div');
+        head.className = 'cb-head';
+        head.innerHTML =
+            '<span class="cb-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+            '<span class="cb-lang"><span class="cb-badge" style="--lang:' + info[2] + '">' + info[1] + '</span><span class="cb-name">' + info[0] + '</span></span>';
+        head.appendChild(makeButton(() => code.textContent.replace(/\n$/, '')));
+        block.classList.add('cb');
+        block.insertBefore(head, block.firstChild);
     });
+
+    /* plain fenced blocks without highlighting */
+    document.querySelectorAll('.post-content pre > code').forEach((code) => {
+        if (code.closest('.highlight')) return;
+        const pre = code.parentNode;
+        pre.classList.add('cb-plain');
+        pre.appendChild(makeButton(() => code.textContent));
+    });
+})();
 </script>
 {{- end }}
